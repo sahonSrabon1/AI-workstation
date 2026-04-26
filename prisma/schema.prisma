@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============ AI Workstation Admin Panel Models ============
+
+// AI Models
+model AIModel {
+  id          String   @id @default(cuid())
+  name        String
+  provider    String
+  version     String
+  status      String   @default("active") // active, inactive, deprecated
+  description String?
+  lastUpdated String   @default("2024-04-27")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Servers
+model Server {
+  id        String   @id @default(cuid())
+  name      String
+  host      String
+  status    String   @default("online") // online, offline, maintenance
+  health    Int      @default(100) // percentage
+  cpu       Int      @default(0) // percentage
+  memory    Int      @default(0) // percentage
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Providers
+model Provider {
+  id        String   @id @default(cuid())
+  name      String
+  type      String   @default("LLM Provider")
+  status    String   @default("connected") // connected, disconnected, error
+  models    Int      @default(0)
+  apiKey    String?  // masked API key
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Users
+model AdminUser {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      String   @default("user") // admin, user, viewer
+  status    String   @default("active") // active, inactive, suspended
+  joined    String   @default("2024-01-15")
+  lastLogin String   @default("2024-04-27")
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Agents
+model Agent {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("assistant") // assistant, tool, custom
+  status      String   @default("active") // active, inactive, training
+  description String?
+  model       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Tools
+model Tool {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("utility") // utility, integration, custom
+  status      String   @default("active") // active, inactive, deprecated
+  description String?
+  version     String   @default("1.0")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// MCP (Model Context Protocol)
+model MCPConfig {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("context") // context, tool, resource
+  status      String   @default("active") // active, inactive
+  description String?
+  endpoint    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Knowledge Documents
+model KnowledgeDoc {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  category    String   @default("general")
+  source      String?
+  status      String   @default("active") // active, processing, error, archived
+  size        Int      @default(0) // in bytes
+  chunks      Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// System Metrics
+model SystemMetric {
+  id         String   @id @default(cuid())
+  metricType String   // cpu, memory, disk, network, api_response
+  metricName String
+  value      Float
+  unit       String   @default("%")
+  timestamp  DateTime @default(now())
+}
+
+// Audit Logs
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  resource  String
+  details   String?
+  userId    String?
+  status    String   @default("success")
+  createdAt DateTime @default(now())
+}
+
+// Conversation Sessions
+model ConversationSession {
+  id        String   @id @default(cuid())
+  title     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  ConversationMessage[]
+}
+
+// Conversation Messages
+model ConversationMessage {
+  id              String   @id @default(cuid())
+  sessionId       String
+  role            String   // user, assistant, system
+  content         String
+  confidenceScore Float?
+  similarityScore Float?
+  sources         String?
+  hasDisclaimer   Boolean  @default(false)
+  processingTime  Int?
+  createdAt       DateTime @default(now())
+  session         ConversationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
